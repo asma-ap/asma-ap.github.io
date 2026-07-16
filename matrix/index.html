@@ -71,6 +71,16 @@
     text-align: center;
   }
 
+  /* Responsive */
+  @media (max-width: 768px) {
+    .main-content {
+      grid-template-columns: 1fr;
+    }
+
+    .sliders-container {
+      grid-template-columns: 1fr;
+    }
+  }
   </style>
 </head>
 <body>
@@ -86,35 +96,34 @@
     </div> <!-- end canvas-section --!>
 
     <div class="matrix-section">
-      <h2>Matriks Transformasi</h2>
-      <div class="matrix-grid">
 
+      <h2>Matriks Transformasi</h2>
+
+      <div class="matrix-grid">
         <div class="matrix-cell">
           <label>a
             <input type="number" id="val-a" step="0.1" />
           </label>
         </div>
-
         <div class="matrix-cell">
           <label>b
             <input type="number" id="val-b" step="0.1" />
           </label>
         </div>
-
         <div class="matrix-cell">
           <label>c
             <input type="number" id="val-c" step="0.1" />
           </label>
         </div>
-
         <div class="matrix-cell">
           <label>d
             <input type="number" id="val-d" step="0.1" />
           </label>
         </div>
-
       </div>
+
       <button class="btn btn-success" style="float:right; margin-top:15px" onclick="resetTransform()">Reset</button>
+
     </div> <!-- end matrix-section --!>
 
   </div>
