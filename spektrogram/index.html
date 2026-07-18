@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
+  <meta name="pubdate" content="2026-07-18">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Spektrogram</title>
 
@@ -13,7 +14,6 @@
       align-items:center;
     }
     canvas {
-      border: 1px solid #333;
       background: #000;
       margin-top: 10px;
     }
@@ -50,8 +50,8 @@
     <div class="status" id="status">Pilih sumber audio dan klik Mulai</div>
 
     <div class="controls">
-      <button class="btn" id="startBtn">Mulai</button>
-      <button class="btn" id="stopBtn" disabled>Berhenti</button>
+      <button id="startBtn">Mulai</button>
+      <button id="stopBtn" disabled>Berhenti</button>
     </div>
   </div>
 
@@ -64,7 +64,7 @@
     const deviceSelect = document.getElementById('deviceSelect');
     const refreshBtn = document.getElementById('refreshDevices');
 
-    canvas.width = 800;
+    canvas.width = 600;
     canvas.height = 400;
 
     let audioContext;
@@ -211,16 +211,16 @@
       // Dapatkan data frekuensi
       analyser.getByteFrequencyData(dataArray);
 
-      // Resample data frekuensi ke lebar canvas
-      const resampledData = new Array(canvas.width);
+      const newData = new Array(canvas.width);
       for (let x = 0; x < canvas.width; x++) {
-        const index = Math.floor((x / canvas.width) * bufferLength);
-        resampledData[x] = dataArray[Math.min(index, bufferLength - 1)] / 255;
+        if (x < dataArray.length) {
+          newData[x] = dataArray[x] / 255;
+        }
       }
 
       // Geser semua baris ke atas dan tambahkan data baru di bawah
       spectrogramData.shift();
-      spectrogramData.push(resampledData);
+      spectrogramData.push(newData);
 
       // Gambar ulang spektrogram
       const imageData = ctx.createImageData(canvas.width, canvas.height);
