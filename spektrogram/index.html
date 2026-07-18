@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spektrogram</title>
+
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .main {
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+    }
+    canvas {
+      border: 1px solid #333;
+      background: #000;
+      margin-top: 10px;
+    }
+    .status {
+      margin: 10px 0;
+      font-size: 14px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <p><a href="/">&larr; Back</a></p>
+
+  <h1>Spektrogram Real-time</h1>
+
+  <div class="main">
+    <div class="controls">
+      <label for="deviceSelect">Sumber Audio:</label>
+      <select id="deviceSelect">
+        <option value="">Pilih perangkat audio...</option>
+      </select>
+      <button id="refreshDevices">Refresh</button>
+    </div>
+
+    <canvas id="spectrogram"></canvas>
+
+    <div class="status" id="status">Pilih sumber audio dan klik Mulai</div>
+
+    <div class="controls">
+      <button class="btn" id="startBtn">Mulai</button>
+      <button class="btn" id="stopBtn" disabled>Berhenti</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('spectrogram');
+    const ctx = canvas.getContext('2d');
+    const statusDiv = document.getElementById('status');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const deviceSelect = document.getElementById('deviceSelect');
+    const refreshBtn = document.getElementById('refreshDevices');
+
+    canvas.width = 800;
+    canvas.height = 400;
+
+    let audioContext;
+    let analyser;
+    let mediaStream;
+    let animationId;
+    let dataArray;
+    let bufferLength;
+
+    // Array untuk menyimpan data spektrogram
+    let spectrogramData = [];
+    const maxRows = canvas.height;
+
+    // Inisialisasi spectrogramData
+    function resetSpectrogramData() {
+      spectrogramData = [];
+      for (let i = 0; i < maxRows; i++) {
+        spectrogramData.push(new Array(canvas.width).fill(0));
+      }
+    }
+    resetSpectrogramData();
+
+    // Mendapatkan daftar perangkat audio
+    async function getAudioDevices() {
+      try {
+        // Minta izin terlebih dahulu
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop()); // Hentikan segera
+
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const audioInputs = devices.filter(device => device.kind === 'audioinput');
+
+        deviceSelect.innerHTML = '<option value="">Pilih perangkat audio...</option>';
+
+        audioInputs.forEach((device, index) => {
+          const option = document.createElement('option');
+          option.value = device.deviceId;
+          option.text = device.label || `Perangkat Audio ${index + 1}`;
+          deviceSelect.appendChild(option);
+        });
+
+        if (audioInputs.length === 0) {
+          statusDiv.textContent = 'Tidak ada perangkat audio ditemukan';
+        } else {
+          statusDiv.textContent = `Ditemukan ${audioInputs.length} perangkat audio`;
+          // Auto-pilih perangkat default (biasanya yang pertama)
+          if (audioInputs.length > 0) {
+            deviceSelect.selectedIndex = 1; // Pilih perangkat pertama
+          }
+        }
+      } catch (err) {
+        statusDiv.textContent = 'Error mendapatkan perangkat: ' + err.message;
+        console.error('Error:', err);
+      }
+    }
+
+    // Mulai capture audio dari perangkat yang dipilih
+    async function startCapture() {
+      const deviceId = deviceSelect.value;
+
+      if (!deviceId) {
+        statusDiv.textContent = 'Silakan pilih perangkat audio terlebih dahulu';
+        return;
+      }
+
+      try {
+        // Buat audio context baru setiap kali start
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Konfigurasi untuk mendapatkan audio
+        const constraints = {
+          audio: {
+            deviceId: { exact: deviceId },
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            // Untuk loopback speaker, beberapa sistem mendukung ini
+            suppressLocalAudioPlayback: false
+          }
+        };
+
+        mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+
+        const source = audioContext.createMediaStreamSource(mediaStream);
+        analyser = audioContext.createAnalyser();
+
+        // Konfigurasi analyser
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.8;
+        bufferLength = analyser.frequencyBinCount;
+        dataArray = new Uint8Array(bufferLength);
+
+        source.connect(analyser);
+        // Tidak connect ke destination (speaker) untuk mencegah feedback
+
+        const selectedDevice = deviceSelect.options[deviceSelect.selectedIndex].text;
+        statusDiv.textContent = `Aktif - Sumber: ${selectedDevice}`;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        deviceSelect.disabled = true;
+
+        // Reset data jika diperlukan
+        if (spectrogramData.length === 0) {
+          resetSpectrogramData();
+        }
+
+        drawSpectrogram();
+      } catch (err) {
+        statusDiv.textContent = 'Error: ' + err.message;
+        console.error('Error memulai capture:', err);
+      }
+    }
+
+    function stopCapture() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+
+      if (audioContext) {
+        audioContext.close();
+        audioContext = null;
+      }
+
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+
+      statusDiv.textContent = 'Dihentikan';
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      deviceSelect.disabled = false;
+
+      // Reset spectrogram data
+      resetSpectrogramData();
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawSpectrogram() {
+      animationId = requestAnimationFrame(drawSpectrogram);
+
+      // Dapatkan data frekuensi
+      analyser.getByteFrequencyData(dataArray);
+
+      // Resample data frekuensi ke lebar canvas
+      const resampledData = new Array(canvas.width);
+      for (let x = 0; x < canvas.width; x++) {
+        const index = Math.floor((x / canvas.width) * bufferLength);
+        resampledData[x] = dataArray[Math.min(index, bufferLength - 1)] / 255;
+      }
+
+      // Geser semua baris ke atas dan tambahkan data baru di bawah
+      spectrogramData.shift();
+      spectrogramData.push(resampledData);
+
+      // Gambar ulang spektrogram
+      const imageData = ctx.createImageData(canvas.width, canvas.height);
+
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          const intensity = spectrogramData[y][x];
+          const pixelIndex = (y * canvas.width + x) * 4;
+
+          // Warna: hitam -> hijau -> kuning untuk intensitas tinggi
+          let r, g, b;
+          if (intensity < 0.5) {
+            r = 0;
+            g = Math.floor(intensity * 2 * 255);
+            b = 0;
+          } else {
+            r = Math.floor((intensity - 0.5) * 2 * 255);
+            g = 255;
+            b = 0;
+          }
+
+          imageData.data[pixelIndex] = r;
+          imageData.data[pixelIndex + 1] = g;
+          imageData.data[pixelIndex + 2] = b;
+          imageData.data[pixelIndex + 3] = 255;
+        }
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+    }
+
+    // Event Listeners
+    startBtn.addEventListener('click', startCapture);
+    stopBtn.addEventListener('click', stopCapture);
+    refreshBtn.addEventListener('click', getAudioDevices);
+
+    // Load devices saat halaman dimuat
+    window.addEventListener('load', getAudioDevices);
+
+    // Handle perubahan device saat sedang recording
+    deviceSelect.addEventListener('change', () => {
+      if (audioContext) {
+        // Jika sedang recording, restart dengan device baru
+        stopCapture();
+        setTimeout(() => {
+          if (deviceSelect.value) {
+            startCapture();
+          }
+        }, 500);
+      }
+    });
+  </script>
+</body>
+</html>

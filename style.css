@@ -10,7 +10,7 @@ li {
   margin-bottom: .6em;
 }
 
-.btn {
+button, .btn {
   padding: 8px 16px;
   border: none;
   border-radius: 6px;
@@ -21,9 +21,8 @@ li {
   transition: all 0.2s;
 }
 
-.btn:hover {
+button:hover, .btn:hover {
   background: #3a5a8a;
-  transform: translateY(-1px);
 }
 
 .btn-danger {
@@ -48,4 +47,13 @@ li {
 
 .btn-info:hover {
   background: #138496;
+}
+
+select {
+    padding: 8px;
+    font-size: 14px;
+    border: 1px solid #555;
+    border-radius: 3px;
+    min-width: 250px;
+    cursor: pointer;
 }
