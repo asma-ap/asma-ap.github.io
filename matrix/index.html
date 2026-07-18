@@ -43,15 +43,11 @@
  .matrix-grid {
     display: inline-grid;
     grid-template-columns: auto auto;
-    gap: 10px;
-    padding: 10px;
-    background: #f8f9fa;
     border: 2px solid #dee2e6;
   }
 
   .matrix-cell {
     padding: 10px 20px;
-    background: white;
     min-width: 60px;
     text-align: center;
     position: relative;
@@ -69,6 +65,7 @@
     font-size: 28px;
     font-weight: bold;
     width: 100%;
+    box-sizing: border-box;
     text-align: center;
   }
 
@@ -98,7 +95,9 @@
 
     <div class="matrix-section">
 
-      <h2>Matriks Transformasi</h2>
+      <h2>Matriks Transformasi
+        <button style="float:right; margin:5px 0" onclick="resetTransform()">Reset</button>
+      </h2>
 
       <div class="matrix-grid">
         <div class="matrix-cell">
@@ -123,7 +122,6 @@
         </div>
       </div>
 
-      <button class="btn btn-success" style="float:right; margin-top:15px" onclick="resetTransform()">Reset</button>
 
     </div> <!-- end matrix-section --!>
 
