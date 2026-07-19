@@ -117,9 +117,7 @@ function drawGrid(w, h) {
 
 function setupEventListeners() {
   [inputA, inputB, inputC, inputD].forEach((input, i) => {
-    console.log(input);
-    console.log(i);
-    input.addEventListener('input', (e) => {
+    input.addEventListener('change', (e) => {
       matrix[i] = input.value;
       draw();
     });
