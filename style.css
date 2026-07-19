@@ -31,3 +31,10 @@ select {
   border-radius: 3px;
   cursor: pointer;
 }
+
+/* Responsive */
+@media (max-width: 768px) {
+  body {
+    padding: 7px;
+  }
+}
