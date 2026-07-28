@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Persamaan Lingkaran — Demo Interaktif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#faf7f0;
+    --paper-line:#dbe3ea;
+    --ink:#1f2a44;
+    --ink-soft:#5b6b85;
+    --teal:#2a9d8f;
+    --coral:#e76f51;
+    --card:#ffffff;
+    --shadow: 0 1px 2px rgba(31,42,68,0.06), 0 8px 24px rgba(31,42,68,0.06);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--paper-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding:40px 20px 60px;
+  }
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+  }
+  header{
+    margin-bottom:28px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--teal);
+    font-weight:700;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(28px, 4vw, 42px);
+    margin:6px 0 8px;
+    letter-spacing:-0.01em;
+  }
+  p.sub{
+    color:var(--ink-soft);
+    font-size:15px;
+    max-width:560px;
+    line-height:1.5;
+    margin:0;
+  }
+
+  .equation-card{
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:16px;
+    padding:26px 32px;
+    margin:28px 0 32px;
+    box-shadow: var(--shadow);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+  }
+  .equation-card .eq{
+    font-family:'JetBrains Mono', monospace;
+    font-size:clamp(20px, 3.4vw, 30px);
+    font-weight:500;
+    letter-spacing:0.01em;
+  }
+  .equation-card .eq .num{
+    color:#8fd9cf;
+  }
+  .equation-card .meta{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:#9aa7c2;
+    display:flex;
+    gap:20px;
+  }
+  .equation-card .meta b{ color:#f2c9bd; font-weight:600; }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 400px 1fr;
+    gap:28px;
+  }
+  @media (max-width:760px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background:var(--card);
+    border-radius:16px;
+    padding:24px 24px 8px;
+    box-shadow:var(--shadow);
+  }
+  .field{
+    margin-bottom:22px;
+  }
+  .field label{
+    display:flex;
+    justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    font-weight:700;
+    margin-bottom:8px;
+    color:var(--ink);
+  }
+  .field label span.val{
+    color:var(--teal);
+    background:#eaf6f4;
+    padding:1px 8px;
+    border-radius:6px;
+  }
+  .field small{
+    display:block;
+    color:var(--ink-soft);
+    font-size:11.5px;
+    margin-top:6px;
+  }
+  input[type=range]{
+    -webkit-appearance:none;
+    width:100%;
+    height:6px;
+    border-radius:99px;
+    background:var(--paper-line);
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:20px; height:20px;
+    border-radius:50%;
+    background:var(--card);
+    border:3px solid var(--teal);
+    cursor:pointer;
+    box-shadow:0 2px 6px rgba(31,42,68,0.25);
+  }
+  #r::-webkit-slider-thumb{ border-color:var(--coral); }
+  input[type=range]::-moz-range-thumb{
+    width:20px; height:20px;
+    border-radius:50%;
+    background:var(--card);
+    border:3px solid var(--teal);
+    cursor:pointer;
+  }
+  #r::-moz-range-thumb{ border-color:var(--coral); }
+
+  .facts{
+    border-top:1px solid var(--paper-line);
+    padding:16px 0 18px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    display:grid;
+    gap:8px;
+  }
+  .facts div b{ color:var(--ink); }
+
+  .graph-panel{
+    padding:0;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .graph-panel .gp-head{
+    padding:18px 22px 0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .graph-panel .gp-head .tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  canvas{
+    width:100%;
+    display:block;
+    touch-action:none;
+  }
+
+  footer{
+    margin-top:26px;
+    color:var(--ink-soft);
+    font-size:12.5px;
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p><a href="/">&larr; Back</a></p>
+  <header>
+    <div class="eyebrow">Geometri Koordinat</div>
+    <h1>Persamaan Lingkaran</h1>
+    <p class="sub">Geser titik pusat (a, b) dan jari-jari r untuk melihat bagaimana persamaan dan grafik lingkaran berubah secara langsung.</p>
+  </header>
+
+  <div class="equation-card">
+    <div class="eq">
+      (x <span id="eqH" class="num">− 0</span>)² + (y <span id="eqK" class="num">− 0</span>)² = <span id="eqR" class="num">0</span>²
+    </div>
+    <div class="meta">
+      <span>Pusat: <b id="metaCenter">(0, 0)</b></span>
+      <span>Jari-jari: <b id="metaR">0</b></span>
+    </div>
+    <div class="meta">Rumus: <b>(x−a)² + (y−a)² = r²</b></div>
+  </div>
+
+
+  <div class="grid">
+    <div class="panel">
+      <div class="field">
+        <label for="h">Koordinat-x pusat a <span class="val" id="hVal">0</span></label>
+        <input type="range" id="h" min="-8" max="8" step="1" value="0">
+        <small>Menggeser lingkaran ke kiri / kanan</small>
+      </div>
+      <div class="field">
+        <label for="k">Koordinat‑y pusat b <span class="val" id="kVal">0</span></label>
+        <input type="range" id="k" min="-8" max="8" step="1" value="0">
+        <small>Menggeser lingkaran ke atas / bawah</small>
+      </div>
+      <div class="field">
+        <label for="r">Jari‑jari r <span class="val" id="rVal">4</span></label>
+        <input type="range" id="r" min="1" max="9" step="1" value="4">
+        <small>Mengubah ukuran lingkaran</small>
+      </div>
+
+      <div class="facts">
+        <div id="factEq">Bentuk baku: <b>—</b></div>
+        <div id="factExpand">Bentuk umum: <b>—</b></div>
+      </div>
+    </div>
+
+    <div class="panel graph-panel">
+      <div class="gp-head">
+        <div class="tag">Bidang koordinat XY</div>
+      </div>
+      <canvas id="graph" width="1200" height="720"></canvas>
+    </div>
+  </div>
+
+  <footer>Dibuat untuk demo persamaan lingkaran</footer>
+
+</div>
+
+<script>
+const hSlider = document.getElementById('h');
+const kSlider = document.getElementById('k');
+const rSlider = document.getElementById('r');
+const canvas = document.getElementById('graph');
+const ctx = canvas.getContext('2d');
+
+const COLORS = {
+  grid: '#dbe3ea',
+  axis: '#1f2a44',
+  circle: '#2a9d8f',
+  circleFill: 'rgba(42,157,143,0.10)',
+  center: '#e76f51',
+  radiusLine: '#e76f51',
+  text: '#5b6b85'
+};
+
+function fmt(n){
+  // format signed number nicely for equation, e.g. -3 -> "+ 3" style handled outside
+  return n;
+}
+
+function render(){
+  const h = parseInt(hSlider.value, 10);
+  const k = parseInt(kSlider.value, 10);
+  const r = parseInt(rSlider.value, 10);
+
+  hSlider.nextElementSibling; // no-op
+  document.getElementById('hVal').textContent = h;
+  document.getElementById('kVal').textContent = k;
+  document.getElementById('rVal').textContent = r;
+
+  // Equation card
+  const hSign = h >= 0 ? '−' : '+';
+  const kSign = k >= 0 ? '−' : '+';
+  document.getElementById('eqH').textContent = `${hSign} ${Math.abs(h)}`;
+  document.getElementById('eqK').textContent = `${kSign} ${Math.abs(k)}`;
+  document.getElementById('eqR').textContent = r;
+
+  document.getElementById('metaCenter').textContent = `(${h}, ${k})`;
+  document.getElementById('metaR').textContent = r;
+
+  // Expanded general form: x^2 + y^2 -2hx -2ky + (h^2+k^2-r^2) = 0
+  const D = -2*h, E = -2*k, F = h*h + k*k - r*r;
+  function term(coef, varName){
+    if(coef === 0) return '';
+    const sign = coef > 0 ? ' + ' : ' − ';
+    const abs = Math.abs(coef);
+    const coefStr = abs === 1 ? '' : abs;
+    return `${sign}${coefStr}${varName}`;
+  }
+  let expanded = `x² + y²${term(D,'x')}${term(E,'y')}`;
+  if(F !== 0){
+    expanded += F > 0 ? ` + ${F}` : ` − ${Math.abs(F)}`;
+  }
+  expanded += ' = 0';
+
+  if (h === 0) {
+    xFact = 'x²';
+  } else if (h < 0) {
+    xFact = `(x + ${-h})²`;
+  } else {
+    xFact = `(x - ${h})²`;
+  }
+
+  if (k === 0) {
+    yFact = 'y²';
+  } else if (k < 0) {
+    yFact = `(y + ${-k})²`;
+  } else {
+    yFact = `(y - ${k})²`;
+  }
+
+  const baku = `${xFact} + ${yFact} = ${r*r}`;
+
+  document.getElementById('factEq').innerHTML = `Bentuk baku: <b>${baku}</b>`;
+  document.getElementById('factExpand').innerHTML = `Bentuk umum: <b>${expanded}</b>`;
+
+  drawGraph(h, k, r);
+}
+
+function drawGraph(h, k, r){
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // determine view range so circle always fits with margin
+  // const maxExtent = Math.max(10, Math.abs(h)+r+2, Math.abs(k)+r+2);
+  const maxExtent = 20;
+  const range = maxExtent;
+
+  const scale = Math.min(W, H) / (range*2);
+  const originX = W/2;
+  const originY = H/2;
+
+  function toPx(x, y){
+    return [originX + x*scale, originY - y*scale];
+  }
+
+  // grid
+  ctx.strokeStyle = COLORS.grid;
+  ctx.lineWidth = 1;
+  const step = range <= 10 ? 1 : Math.ceil(range/10);
+  for(let x = -Math.ceil(range); x <= Math.ceil(range); x += step){
+    const [px] = toPx(x, 0);
+    ctx.beginPath();
+    ctx.moveTo(px, 0);
+    ctx.lineTo(px, H);
+    ctx.stroke();
+  }
+  for(let y = -Math.ceil(range); y <= Math.ceil(range); y += step){
+    const [,py] = toPx(0, y);
+    ctx.beginPath();
+    ctx.moveTo(0, py);
+    ctx.lineTo(W, py);
+    ctx.stroke();
+  }
+
+  // axes
+  ctx.strokeStyle = COLORS.axis;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, originY); ctx.lineTo(W, originY);
+  ctx.moveTo(originX, 0); ctx.lineTo(originX, H);
+  ctx.stroke();
+
+  // axis labels
+  ctx.fillStyle = COLORS.text;
+  ctx.font = '13px JetBrains Mono, monospace';
+  ctx.fillText('x', W - 18, originY - 8);
+  ctx.fillText('y', originX + 8, 16);
+
+  // circle fill + stroke
+  const [cx, cy] = toPx(h, k);
+  const rad = r * scale;
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, 0, Math.PI*2);
+  ctx.fillStyle = COLORS.circleFill;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = COLORS.circle;
+  ctx.stroke();
+
+  // radius line
+  ctx.beginPath();
+  ctx.setLineDash([6,5]);
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + rad, cy);
+  ctx.strokeStyle = COLORS.radiusLine;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // radius label
+  ctx.fillStyle = COLORS.radiusLine;
+  ctx.font = 'bold 13px JetBrains Mono, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`r = ${r}`, cx + rad/2 - 14, cy - 10);
+
+  // center point
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6, 0, Math.PI*2);
+  ctx.fillStyle = COLORS.center;
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = COLORS.ink;
+  ctx.font = 'bold 13px JetBrains Mono, monospace';
+  ctx.fillStyle = '#1f2a44';
+  ctx.textAlign = 'center';
+  ctx.fillText(`(${h}, ${k})`, cx, cy + 17);
+}
+
+[hSlider, kSlider, rSlider].forEach(el => el.addEventListener('input', render));
+
+// responsive canvas resolution
+function resizeCanvas(){
+  const cssWidth = canvas.parentElement.clientWidth;
+  const ratio = 720/1200;
+  canvas.style.height = (cssWidth*ratio) + 'px';
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+render();
+</script>
+</body>
+</html>
