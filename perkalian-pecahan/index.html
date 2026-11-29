@@ -195,14 +195,10 @@
     <p>Isilah kotak kosong sehingga setiap persamaan menjadi benar. Soal muncul satu per satu dan tidak terbatas.</p>
     <p id="aturan"></p>
     <p class="rekor" id="rekor"></p>
-<<<<<<< HEAD
     <div class="aksi">
       <button onclick="mulai()">Mulai</button>
       <button id="btnResetRekor" onclick="resetRekor()">Reset skor tertinggi</button>
     </div>
-=======
-    <button onclick="mulai()">Mulai</button>
->>>>>>> origin/main
   </div>
 
   <!-- Layar soal -->
@@ -289,7 +285,6 @@
     }
 
     function tampilkanRekor() {
-<<<<<<< HEAD
       const rekor = bacaRekor();
       const ada = rekor > 0;
       $('rekor').textContent = ada ? 'Skor tertinggi: ' + rekor : '';
@@ -305,9 +300,6 @@
         // localStorage tidak tersedia: abaikan saja
       }
       tampilkanRekor();
-=======
-      $('rekor').textContent = 'Skor tertinggi: ' + bacaRekor();
->>>>>>> origin/main
     }
 
     tampilkanRekor();
@@ -492,11 +484,7 @@
         nyawa--;
         tampilkanNyawa();
         $('skor').textContent = 'Skor: ' + benar;
-<<<<<<< HEAD
         $('feedback').textContent = 'Salah. Jawabannya ' + kunci + '.';
-=======
-        $('feedback').textContent = 'Kurang tepat. Jawabannya ' + kunci + '.';
->>>>>>> origin/main
         $('feedback').className = 'feedback no';
 
         if (nyawa <= 0) {
