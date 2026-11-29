@@ -417,7 +417,7 @@
       const m = String(Math.floor(sisa / 60)).padStart(2, '0');
       const s = String(sisa % 60).padStart(2, '0');
       $('timer').textContent = m + ':' + s;
-      $('timer').classList.toggle('urgent', sisa <= 60);
+      $('timer').classList.toggle('urgent', sisa <= 15);
     }
 
     tampilkanTimer();
