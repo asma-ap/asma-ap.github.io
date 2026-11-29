@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="pubdate" content="2026-11-29">
+  <meta name="last-modified" content="2026-11-29">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Latihan Perkalian Pecahan</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body {
+      max-width: 760px;
+    }
+    h1 {
+      margin-bottom: 4px;
+    }
+
+    /* Panel umum */
+    .panel {
+      padding: 20px 24px;
+      border: 1px solid #e3e3e3;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .hint {
+      color: #666;
+      font-size: 0.9rem;
+    }
+    .rekor {
+      font-weight: 600;
+      color: #2a9d8f;
+      margin: 4px 0 14px;
+    }
+
+    /* Bilah atas */
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
+      margin: 16px 0;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e3e3e3;
+    }
+    .timer {
+      font-size: 1.8rem;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: #444;
+      min-width: 3em;
+    }
+    .timer.urgent {
+      color: #e76f51;
+      font-weight: 600;
+    }
+    .nyawa {
+      font-size: 1.5rem;
+      line-height: 1;
+      letter-spacing: 2px;
+    }
+    .nyawa .hidup { color: #e76f51; }
+    .nyawa .mati { color: #ddd; }
+    .bar .spacer {
+      flex: 1;
+    }
+    .bar .skor {
+      font-size: 0.95rem;
+      color: #444;
+    }
+    .bar .progress {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    /* Kartu soal */
+    .card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 170px;
+      padding: 24px 16px;
+      border: 1px solid #e3e3e3;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .card.ok {
+      border-color: #2a9d8f;
+      background: #f7fbfa;
+    }
+    .card.no {
+      border-color: #e76f51;
+      background: #fdf6f4;
+    }
+    .soal {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 2rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .soal .term {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Pecahan */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      text-align: center;
+      line-height: 1.15;
+      margin: 0 2px;
+    }
+    .frac .bawah {
+      border-top: 2px solid currentColor;
+      padding-top: 2px;
+    }
+
+    /* Kotak jawaban */
+    .ans {
+      width: 3.1em;
+      padding: 2px 4px;
+      font-size: 1em;
+      font-family: inherit;
+      text-align: center;
+      border: 2px solid #666;
+      border-radius: 6px;
+      background: #fffbe6;
+    }
+    .frac .ans {
+      width: 2.3em;
+      font-size: 0.9em;
+    }
+    .ans:focus {
+      outline: 2px solid #2a9d8f;
+      outline-offset: 2px;
+    }
+    .ans:disabled {
+      background: #fff;
+      color: #222;
+      -webkit-text-fill-color: #222;
+      opacity: 1;
+    }
+
+    /* Feedback & tombol */
+    .feedback {
+      min-height: 1.8em;
+      margin: 12px 0 4px;
+      font-weight: 600;
+    }
+    .feedback.ok { color: #2a9d8f; }
+    .feedback.no { color: #e76f51; }
+
+    .aksi {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Hasil akhir */
+    #selesai .sebab {
+      color: #e76f51;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    #selesai .nilai {
+      font-size: 2.2rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    #selesai .ringkas {
+      color: #555;
+      margin: 4px 0 20px;
+    }
+
+    @media (max-width: 520px) {
+      .panel { padding: 16px; }
+      .soal { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+  <p><a href="/">&larr; Back</a></p>
+
+  <h1>Latihan Perkalian Pecahan</h1>
+  <p class="hint" id="info"></p>
+
+  <!-- Layar pembuka -->
+  <div id="intro" class="panel">
+    <p>Isilah kotak kosong sehingga setiap persamaan menjadi benar. Soal muncul satu per satu dan tidak terbatas.</p>
+    <p id="aturan"></p>
+    <p class="rekor" id="rekor"></p>
+    <button onclick="mulai()">Mulai</button>
+  </div>
+
+  <!-- Layar soal -->
+  <div id="kuis" hidden>
+    <div class="bar">
+      <div class="timer" id="timer">01:30</div>
+      <div class="nyawa" id="nyawa" aria-label="Nyawa"></div>
+      <div class="spacer"></div>
+      <div class="progress" id="progress"></div>
+      <div class="skor" id="skor"></div>
+    </div>
+
+    <div class="card" id="kartu">
+      <div class="soal" id="soal"></div>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="aksi">
+      <button id="btnUtama" onclick="utama()">Jawab</button>
+      <button id="btnSelesai" onclick="berhenti()">Selesai</button>
+    </div>
+    <p class="hint">Tekan Enter untuk menjawab atau lanjut.</p>
+  </div>
+
+  <!-- Layar hasil -->
+  <div id="selesai" class="panel" hidden>
+    <div class="sebab" id="sebab"></div>
+    <div class="nilai" id="nilai"></div>
+    <div class="ringkas" id="ringkas"></div>
+    <div class="aksi">
+      <button onclick="mulai()">Main lagi</button>
+      <button onclick="kembali()">Kembali</button>
+    </div>
+  </div>
+
+  <script>
+    // ==== Pengaturan permainan (ubah di sini kalau perlu) ====
+    const BATAS_WAKTU = 90; // detik (1 menit 30 detik)
+    const NYAWA_AWAL = 3;
+
+    // ==== Status permainan ====
+    let soal = null;
+    let dipakai = new Set(); // kunci soal yang sudah keluar, supaya tidak berulang
+    let nomor = 0;
+    let benar = 0;
+    let salah = 0;
+    let nyawa = NYAWA_AWAL;
+    let sisa = BATAS_WAKTU;
+    let mulaiMs = 0;
+    let batasAkhir = 0;
+    let timerId = null;
+    let sudahJawab = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    $('info').textContent =
+      durasiTeks(BATAS_WAKTU) + ' · ' + NYAWA_AWAL +
+      ' nyawa · soal acak tanpa batas';
+
+    $('aturan').innerHTML =
+      'Kerjakan sebanyak mungkin dalam <b>' + durasiTeks(BATAS_WAKTU) + '</b>. ' +
+      'Kamu punya <b>' + NYAWA_AWAL + ' nyawa</b>; setiap jawaban salah mengurangi satu nyawa. ' +
+      'Permainan selesai saat waktu atau nyawa habis.';
+
+    // ==== Skor tertinggi (disimpan di browser) ====
+
+    const KUNCI_REKOR = 'perkalian-pecahan-skor-tertinggi';
+
+    function bacaRekor() {
+      try {
+        return Number(localStorage.getItem(KUNCI_REKOR)) || 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function simpanRekor(nilai) {
+      try {
+        localStorage.setItem(KUNCI_REKOR, nilai);
+      } catch (e) {
+        // localStorage tidak tersedia: abaikan saja
+      }
+    }
+
+    function tampilkanRekor() {
+      $('rekor').textContent = 'Skor tertinggi: ' + bacaRekor();
+    }
+
+    tampilkanRekor();
+
+    // ==== Pembuat soal acak ====
+
+    function acak(min, max) {
+      return min + Math.floor(Math.random() * (max - min + 1));
+    }
+
+    function durasiTeks(detik) {
+      const m = Math.floor(detik / 60);
+      const s = detik % 60;
+      if (m === 0) return s + ' detik';
+      if (s === 0) return m + ' menit';
+      return m + ' menit ' + s + ' detik';
+    }
+
+    function pilih(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function gcd(a, b) {
+      return b === 0 ? a : gcd(b, a % b);
+    }
+
+    // Satu soal: a · n/d = r, dengan satu bagian dikosongkan.
+    // Dibuat dari m dan d supaya hasilnya selalu bilangan bulat.
+    function buatSoal() {
+      let d, n;
+      do {
+        d = acak(2, 9);
+        n = acak(1, d - 1);
+      } while (gcd(n, d) !== 1);
+
+      let m, a;
+      do {
+        m = acak(2, 16);
+        a = m * d;
+        // di bawah 100, atau kelipatan 10 (sesuai worksheet)
+      } while (a >= 100 && a % 10 !== 0);
+
+      return {
+        a: a,
+        n: n,
+        d: d,
+        r: m * n,
+        blank: pilih(['r', 'r', 'a', 'n', 'd']),
+        order: Math.random() < 0.5 ? 'lr' : 'rl'
+      };
+    }
+
+    function soalBaru() {
+      while (true) {
+        const q = buatSoal();
+        const id = q.a + '-' + q.n + '-' + q.d + '-' + q.blank;
+        if (dipakai.has(id)) continue;
+        dipakai.add(id);
+        if (dipakai.size > 500) dipakai.clear();
+        return q;
+      }
+    }
+
+    // ==== Tampilan soal ====
+
+    // isi = HTML untuk kotak yang dikosongkan
+    function equationHtml(q, isi) {
+      const A = q.blank === 'a' ? isi : q.a;
+      const N = q.blank === 'n' ? isi : q.n;
+      const D = q.blank === 'd' ? isi : q.d;
+      const R = q.blank === 'r' ? isi : q.r;
+
+      const kali = '<span class="term">' + A + ' &middot; ' +
+        '<span class="frac"><span>' + N + '</span><span class="bawah">' + D + '</span></span>' +
+        '</span>';
+      const hasil = '<span class="term">' + R + '</span>';
+
+      return q.order === 'rl' ? hasil + ' = ' + kali : kali + ' = ' + hasil;
+    }
+
+    function tampilkanNyawa() {
+      let html = '';
+      for (let i = 0; i < NYAWA_AWAL; i++) {
+        html += '<span class="' + (i < nyawa ? 'hidup' : 'mati') + '">&#9829;</span>';
+      }
+      $('nyawa').innerHTML = html;
+    }
+
+    function tampilkanSoal() {
+      soal = soalBaru();
+      nomor++;
+      sudahJawab = false;
+
+      $('progress').textContent = 'Soal ' + nomor;
+      $('skor').textContent = 'Skor: ' + benar;
+      $('soal').innerHTML = equationHtml(soal,
+        '<input id="ans" class="ans" type="text" inputmode="numeric" autocomplete="off">');
+      $('kartu').classList.remove('ok', 'no');
+      $('feedback').textContent = '';
+      $('feedback').className = 'feedback';
+      $('btnUtama').textContent = 'Jawab';
+      $('btnUtama').hidden = false;
+
+      const inp = $('ans');
+      inp.value = '';
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/[^0-9]/g, '');
+      });
+      inp.focus();
+    }
+
+    // ==== Timer ====
+
+    function tampilkanTimer() {
+      const m = String(Math.floor(sisa / 60)).padStart(2, '0');
+      const s = String(sisa % 60).padStart(2, '0');
+      $('timer').textContent = m + ':' + s;
+      $('timer').classList.toggle('urgent', sisa <= 60);
+    }
+
+    tampilkanTimer();
+    tampilkanNyawa();
+
+    function mulai() {
+      dipakai = new Set();
+      nomor = 0;
+      benar = 0;
+      salah = 0;
+      nyawa = NYAWA_AWAL;
+      sisa = BATAS_WAKTU;
+      mulaiMs = Date.now();
+      batasAkhir = mulaiMs + BATAS_WAKTU * 1000;
+      sudahJawab = false;
+
+      $('intro').hidden = true;
+      $('selesai').hidden = true;
+      $('kuis').hidden = false;
+
+      tampilkanNyawa();
+      tampilkanTimer();
+      tampilkanSoal();
+
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        // dihitung dari jam asli supaya tetap akurat walau tab tidak aktif
+        sisa = Math.max(0, Math.ceil((batasAkhir - Date.now()) / 1000));
+        tampilkanTimer();
+        if (sisa <= 0) selesai('waktu');
+      }, 250);
+    }
+
+    // ==== Alur menjawab ====
+
+    function utama() {
+      sudahJawab ? lanjut() : periksa();
+    }
+
+    function periksa() {
+      const inp = $('ans');
+      const teks = inp.value.trim();
+      if (teks === '') {
+        $('feedback').textContent = 'Isi kotak dulu, ya.';
+        $('feedback').className = 'feedback';
+        inp.focus();
+        return;
+      }
+
+      const kunci = soal[soal.blank];
+      const ok = Number(teks) === kunci;
+
+      sudahJawab = true;
+      inp.disabled = true;
+      $('kartu').classList.add(ok ? 'ok' : 'no');
+
+      if (ok) {
+        benar++;
+        $('feedback').textContent = 'Benar!';
+        $('feedback').className = 'feedback ok';
+        $('btnUtama').textContent = 'Lanjut';
+      } else {
+        salah++;
+        nyawa--;
+        tampilkanNyawa();
+        $('skor').textContent = 'Skor: ' + benar;
+        $('feedback').textContent = 'Kurang tepat. Jawabannya ' + kunci + '.';
+        $('feedback').className = 'feedback no';
+
+        if (nyawa <= 0) {
+          // nyawa habis: hentikan permainan sebentar lagi
+          clearInterval(timerId);
+          timerId = null;
+          $('feedback').textContent = 'Nyawa habis. Jawabannya ' + kunci + '.';
+          $('btnUtama').hidden = true;
+          setTimeout(() => selesai('nyawa'), 1200);
+          return;
+        }
+        $('btnUtama').textContent = 'Lanjut';
+      }
+
+      $('skor').textContent = 'Skor: ' + benar;
+    }
+
+    function lanjut() {
+      if (!sudahJawab) return;
+      if (nyawa <= 0) {
+        selesai('nyawa');
+        return;
+      }
+      tampilkanSoal();
+    }
+
+    // ==== Hasil akhir ====
+
+    function berhenti() {
+      if ($('kuis').hidden) return;
+      if (confirm('Selesai bermain sekarang?')) selesai('berhenti');
+    }
+
+    function selesai(sebab) {
+      if ($('kuis').hidden) return; // jangan proses dua kali
+      clearInterval(timerId);
+      timerId = null;
+
+      const dipakai = Math.min(BATAS_WAKTU, Math.floor((Date.now() - mulaiMs) / 1000));
+
+      $('kuis').hidden = true;
+      $('selesai').hidden = false;
+
+      $('sebab').textContent =
+        sebab === 'waktu' ? 'Waktu habis' :
+        sebab === 'nyawa' ? 'Nyawa habis' :
+        'Permainan dihentikan';
+      $('nilai').textContent = 'Skor: ' + benar;
+
+      // perbarui skor tertinggi kalau memecahkan rekor
+      const rekorBaru = benar > bacaRekor();
+      if (rekorBaru) simpanRekor(benar);
+      tampilkanRekor();
+
+      $('ringkas').textContent =
+        benar + ' benar, ' + salah + ' salah, ' +
+        'waktu ' + Math.floor(dipakai / 60) + ' menit ' + (dipakai % 60) + ' detik.' +
+        (rekorBaru ? ' Rekor baru!' : '');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Kembali ke layar pembuka (bukan ke beranda situs)
+    function kembali() {
+      $('selesai').hidden = true;
+      $('kuis').hidden = true;
+      $('intro').hidden = false;
+
+      nomor = 0;
+      benar = 0;
+      salah = 0;
+      nyawa = NYAWA_AWAL;
+      sisa = BATAS_WAKTU;
+      tampilkanTimer();
+      tampilkanNyawa();
+      tampilkanRekor();
+      window.scrollTo({ top: 0 });
+    }
+
+    // ==== Keyboard ====
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      if ($('kuis').hidden) return;
+      if (document.activeElement.tagName === 'BUTTON') return;
+
+      e.preventDefault();
+      utama();
+    });
+  </script>
+</body>
+</html>
