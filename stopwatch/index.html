@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="last-modified" content="2026-11-29">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stopwatch</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+    }
+    .display {
+      font-size: 3rem;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      text-box-trim: trim-end;
+      text-box-edge: alphabetic;
+      color: #666;
+      background: #efefef;
+      padding: 2px 10px 12px;
+      margin: 16px 0;
+      border-radius: 0;
+    }
+    .display.running {
+      color: #222;
+    }
+    .milliseconds {
+      font-size: 1.2rem;
+      color: #999;
+      margin-left: 2px;
+    }
+    #btnToggle {
+      min-width: 90px;
+    }
+    #btnReset:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <p><a href="/">&larr; Back</a></p>
+
+  <div class="main">
+    <h1>Stopwatch</h1>
+
+    <div class="display" id="display">00:00:00<span class="milliseconds">.00</span></div>
+
+    <div class="controls">
+      <button id="btnReset" onclick="reset()">Reset</button>
+      <button id="btnToggle" onclick="toggle()">Mulai</button>
+    </div>
+  </div>
+
+  <script>
+    let startTime = 0;
+    let elapsedTime = 0;
+    let timerInterval;
+    let isRunning = false;
+
+    const display = document.getElementById('display');
+    const btnToggle = document.getElementById('btnToggle');
+    const btnReset = document.getElementById('btnReset');
+
+    function updateDisplay(time) {
+      const hours = Math.floor(time / 3600000);
+      const minutes = Math.floor((time % 3600000) / 60000);
+      const seconds = Math.floor((time % 60000) / 1000);
+      const milliseconds = Math.floor((time % 1000) / 10);
+
+      display.innerHTML =
+        `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}<span class="milliseconds">.${String(milliseconds).padStart(2, '0')}</span>`;
+    }
+
+    // Reset dinonaktifkan saat berjalan atau waktu masih nol
+    function syncReset() {
+      btnReset.disabled = isRunning || elapsedTime === 0;
+    }
+
+    function toggle() {
+      isRunning ? stop() : start();
+    }
+
+    function start() {
+      isRunning = true;
+      startTime = Date.now() - elapsedTime;
+
+      timerInterval = setInterval(() => {
+        elapsedTime = Date.now() - startTime;
+        updateDisplay(elapsedTime);
+      }, 10);
+
+      btnToggle.textContent = 'Jeda';
+      display.classList.add('running');
+      syncReset();
+    }
+
+    function stop() {
+      isRunning = false;
+      clearInterval(timerInterval);
+
+      btnToggle.textContent = elapsedTime > 0 ? 'Lanjut' : 'Mulai';
+      display.classList.remove('running');
+      syncReset();
+    }
+
+    function reset() {
+      stop();
+      elapsedTime = 0;
+      updateDisplay(0);
+      btnToggle.textContent = 'Mulai';
+      syncReset();
+    }
+
+    // Inisialisasi tampilan
+    updateDisplay(0);
+    syncReset();
+  </script>
+</body>
+</html>
