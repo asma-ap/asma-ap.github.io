@@ -196,7 +196,7 @@
     <p id="aturan"></p>
     <p class="rekor" id="rekor"></p>
     <div class="aksi">
-      <button onclick="mulai()">Mulai</button>
+      <button id="btnMulai" onclick="mulai()">Mulai</button>
       <button id="btnResetRekor" onclick="resetRekor()">Reset skor tertinggi</button>
     </div>
   </div>
@@ -230,7 +230,7 @@
     <div class="nilai" id="nilai"></div>
     <div class="ringkas" id="ringkas"></div>
     <div class="aksi">
-      <button onclick="mulai()">Main lagi</button>
+      <button id="btnMainLagi" onclick="mulai()">Main lagi</button>
       <button onclick="kembali()">Kembali</button>
     </div>
   </div>
@@ -257,7 +257,7 @@
 
     $('info').textContent =
       durasiTeks(BATAS_WAKTU) + ' · ' + NYAWA_AWAL +
-      ' nyawa · soal acak tanpa batas';
+      ' nyawa · soal acak';
 
     $('aturan').innerHTML =
       'Kerjakan sebanyak mungkin dalam <b>' + durasiTeks(BATAS_WAKTU) + '</b>. ' +
@@ -544,6 +544,8 @@
         'waktu ' + Math.floor(dipakai / 60) + ' menit ' + (dipakai % 60) + ' detik.' +
         (rekorBaru ? ' Rekor baru!' : '');
 
+      // fokus ke "Main lagi" supaya Enter langsung mengulang
+      $('btnMainLagi').focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -561,6 +563,7 @@
       tampilkanTimer();
       tampilkanNyawa();
       tampilkanRekor();
+      $('btnMulai').focus({ preventScroll: true });
       window.scrollTo({ top: 0 });
     }
 
@@ -574,6 +577,9 @@
       e.preventDefault();
       utama();
     });
+
+    // halaman depan: fokus ke "Mulai" supaya Enter langsung mulai
+    $('btnMulai').focus({ preventScroll: true });
   </script>
 </body>
 </html>
