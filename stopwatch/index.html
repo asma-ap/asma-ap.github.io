@@ -48,6 +48,85 @@
       opacity: 0.5;
       cursor: not-allowed;
     }
+    .layout {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 24px;
+      width: 100%;
+    }
+    .stopwatch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .save-box {
+      width: 220px;
+      max-width: 100%;
+      order: -1;
+    }
+    @media (max-width: 700px) {
+      .layout {
+        flex-direction: column;
+        align-items: center;
+      }
+      .save-box {
+        order: 0;
+      }
+    }
+    .save-box button,
+    #btnSave {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    #btnClear {
+      display: block;
+      margin: 0 0 8px auto;
+    }
+    @media (hover: none) {
+      .saved-item button {
+        visibility: visible;
+      }
+    }
+    .saved-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 0;
+      border-bottom: 1px solid #ddd;
+      font-size: 12px;
+    }
+    .saved-item button {
+      visibility: hidden;
+    }
+    .saved-item:hover button {
+      visibility: visible;
+    }
+    .saved-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .saved-title {
+      cursor: pointer;
+      border-bottom: 1px dashed #999;
+      font-size: 11px;
+      color: #888;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .saved-time {
+      font-size: 14px;
+      color: #333;
+      flex: 0 0 auto;
+    }
   </style>
 </head>
 <body>
@@ -56,11 +135,21 @@
   <div class="main">
     <h1>Stopwatch</h1>
 
-    <div class="display" id="display">00:00:00<span class="milliseconds">.00</span></div>
+    <div class="layout">
+      <div class="stopwatch">
+        <div class="display" id="display">00:00:00<span class="milliseconds">.00</span></div>
 
-    <div class="controls">
-      <button id="btnReset" onclick="reset()">Reset</button>
-      <button id="btnToggle" onclick="toggle()">Mulai</button>
+        <div class="controls">
+          <button id="btnReset" onclick="reset()">Reset</button>
+          <button id="btnToggle" onclick="toggle()">Mulai</button>
+        </div>
+        <button id="btnSave" onclick="saveTime()">Simpan</button>
+      </div>
+
+      <div class="save-box" id="saveBox">
+        <button id="btnClear" onclick="clearSaves()" title="Hapus semua">&times;</button>
+        <div id="savedList"></div>
+      </div>
     </div>
   </div>
 
@@ -73,6 +162,72 @@
     const display = document.getElementById('display');
     const btnToggle = document.getElementById('btnToggle');
     const btnReset = document.getElementById('btnReset');
+    const savedList = document.getElementById('savedList');
+    const saveBox = document.getElementById('saveBox');
+    const btnSave = document.getElementById('btnSave');
+
+    let saves = JSON.parse(localStorage.getItem('stopwatch-saves') || '[]');
+
+    function formatTime(ms) {
+      const hours = Math.floor(ms / 3600000);
+      const minutes = Math.floor((ms % 3600000) / 60000);
+      const seconds = Math.floor((ms % 60000) / 1000);
+      const centiseconds = Math.floor((ms % 1000) / 10);
+      return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}`;
+    }
+
+    function persistSaves() {
+      localStorage.setItem('stopwatch-saves', JSON.stringify(saves));
+      renderSaves();
+    }
+
+    function saveTime() {
+      saves.unshift({ label: '', time: elapsedTime });
+      persistSaves();
+    }
+
+    function clearSaves() {
+      if (!confirm('Hapus semua waktu tersimpan?')) return;
+      saves = [];
+      persistSaves();
+    }
+
+    function renderSaves() {
+      savedList.innerHTML = '';
+      saveBox.hidden = saves.length === 0;
+      saves.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'saved-item';
+
+        const info = document.createElement('div');
+        info.className = 'saved-info';
+        const title = document.createElement('div');
+        title.className = 'saved-title';
+        title.textContent = item.label || 'Tanpa judul';
+        title.onclick = () => {
+          const label = prompt('Judul:', item.label);
+          if (label === null) return;
+          item.label = label.trim();
+          persistSaves();
+        };
+        const time = document.createElement('div');
+        time.className = 'saved-time';
+        time.textContent = formatTime(item.time);
+        info.append(time, title);
+
+        const btn = document.createElement('button');
+        btn.textContent = '\u00d7';
+        btn.title = 'Hapus entri';
+        btn.onclick = () => {
+          if (!confirm('Hapus entri ini?')) return;
+          saves.splice(index, 1);
+          persistSaves();
+        };
+
+        row.append(info, btn);
+        savedList.appendChild(row);
+      });
+    }
 
     function updateDisplay(time) {
       const hours = Math.floor(time / 3600000);
@@ -82,6 +237,9 @@
 
       display.innerHTML =
         `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}<span class="milliseconds">.${String(milliseconds).padStart(2, '0')}</span>`;
+
+      // Tombol simpan disembunyikan saat waktu nol (setelah reset)
+      btnSave.style.visibility = time === 0 ? 'hidden' : 'visible';
     }
 
     // Reset dinonaktifkan saat berjalan atau waktu masih nol
@@ -127,6 +285,7 @@
     // Inisialisasi tampilan
     updateDisplay(0);
     syncReset();
+    renderSaves();
   </script>
 </body>
 </html>
