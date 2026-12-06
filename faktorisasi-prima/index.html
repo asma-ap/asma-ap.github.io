@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="pubdate" content="2026-12-06">
+  <meta name="last-modified" content="2026-12-06">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faktorisasi Prima</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body {
+      max-width: 720px;
+    }
+    h1 {
+      margin-bottom: 4px;
+    }
+    .panel {
+      padding: 20px 24px;
+      border: 1px solid #e3e3e3;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .hint {
+      color: #666;
+      font-size: 0.9rem;
+    }
+    .rekor {
+      font-weight: 600;
+      color: #2a9d8f;
+      margin: 4px 0 14px;
+    }
+
+    /* Bilah atas */
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 16px;
+      margin: 16px 0;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e3e3e3;
+    }
+    .timer {
+      font-size: 1.8rem;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: #444;
+      min-width: 3em;
+    }
+    .timer.urgent {
+      color: #e76f51;
+      font-weight: 600;
+    }
+    .nyawa {
+      font-size: 1.4rem;
+      line-height: 1;
+      letter-spacing: 2px;
+    }
+    .nyawa .hidup { color: #e76f51; }
+    .nyawa .mati { color: #ddd; }
+    .bar .spacer {
+      flex: 1;
+    }
+    .bar .skor {
+      font-weight: 600;
+    }
+
+    /* Kartu soal */
+    .card {
+      padding: 18px 16px 20px;
+      border: 1px solid #e3e3e3;
+      border-radius: 10px;
+      background: #fff;
+      text-align: center;
+    }
+    .card.ok {
+      border-color: #2a9d8f;
+      background: #f7fbfa;
+    }
+    .label {
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #888;
+    }
+    .target {
+      font-size: 2.4rem;
+      font-weight: 600;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: #555;
+    }
+    .panah {
+      color: #bbb;
+      font-size: 1.4rem;
+      line-height: 1;
+      margin: 4px 0;
+    }
+    .hasil {
+      font-size: 3.2rem;
+      font-weight: 600;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: #2a9d8f;
+    }
+    .riwayat {
+      min-height: 1.5em;
+      margin-top: 8px;
+      color: #666;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+
+    /* Feedback */
+    .feedback {
+      min-height: 1.8em;
+      margin: 12px 0 6px;
+      font-weight: 600;
+    }
+    .feedback.ok { color: #2a9d8f; }
+    .feedback.no { color: #e76f51; }
+
+    /* Tombol bilangan prima */
+    .tombol {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tombol button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 12px 6px;
+      font-weight: 600;
+      border: 2px solid #2a9d8f;
+      border-radius: 10px;
+      background: #f7fbfa;
+      color: #216e65;
+      cursor: pointer;
+    }
+    .tombol button:hover {
+      background: #e8f5f2;
+    }
+    .tombol button:active {
+      transform: scale(0.97);
+    }
+    .tombol .angka {
+      font-size: 1.5rem;
+      line-height: 1.1;
+    }
+    .tombol .kunci {
+      font-size: 0.7rem;
+      font-weight: 400;
+      color: #777;
+    }
+
+    .aksi {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Hasil akhir */
+    #selesai .sebab {
+      color: #e76f51;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    #selesai .nilai {
+      font-size: 2.2rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    #selesai .ringkas {
+      color: #555;
+      margin: 4px 0 20px;
+    }
+
+    @media (max-width: 520px) {
+      .panel { padding: 16px; }
+      .target { font-size: 2rem; }
+      .hasil { font-size: 2.6rem; }
+      .tombol { gap: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <p><a href="/">&larr; Back</a></p>
+
+  <h1>Faktorisasi Prima</h1>
+  <p class="hint" id="info"></p>
+
+  <!-- Layar pembuka -->
+  <div id="intro" class="panel">
+    <p>Pecah angka target menjadi perkalian bilangan prima. Bagilah angka target dengan bilangan prima yang tepat sampai angkanya menjadi 1.</p>
+    <p id="aturan"></p>
+    <p class="rekor" id="rekor"></p>
+    <div class="aksi">
+      <button id="btnMulai" onclick="mulai()">Mulai</button>
+      <button id="btnReset" onclick="resetRekor()">Reset skor tertinggi</button>
+    </div>
+  </div>
+
+  <!-- Layar permainan -->
+  <div id="main" hidden>
+    <div class="bar">
+      <div class="timer" id="timer">01:00</div>
+      <div class="nyawa" id="nyawa" aria-label="Nyawa"></div>
+      <div class="spacer"></div>
+      <div id="soalKe">Soal 1</div>
+      <div class="skor" id="skor">Skor: 0</div>
+    </div>
+
+    <div class="card" id="kartu">
+      <div class="label">Target</div>
+      <div class="target" id="target">0</div>
+      <div class="panah">&darr;</div>
+      <div class="label">Angka sekarang</div>
+      <div class="hasil" id="hasil">0</div>
+      <div class="riwayat" id="riwayat"></div>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="tombol" id="tombolPrima"></div>
+
+    <div class="aksi">
+      <button onclick="berhenti()">Selesai</button>
+    </div>
+
+    <p class="hint">Tombol cepat: <b>2 3 5 7</b> untuk 2, 3, 5, 7.
+      Untuk 11, 13, 17 tekan <b>1</b> lalu <b>1</b>, <b>3</b>, atau <b>7</b>.</p>
+  </div>
+
+  <!-- Layar hasil -->
+  <div id="selesai" class="panel" hidden>
+    <div class="sebab" id="sebab"></div>
+    <div class="nilai" id="nilai"></div>
+    <div class="ringkas" id="ringkas"></div>
+    <div class="aksi">
+      <button id="btnMainLagi" onclick="mulai()">Main lagi</button>
+      <button onclick="kembali()">Kembali</button>
+    </div>
+  </div>
+
+  <script>
+    // ==== Pengaturan permainan (ubah di sini kalau perlu) ====
+    const BATAS_WAKTU = 60;          // detik
+    const NYAWA_AWAL = 3;
+    const PRIMA = [2, 3, 5, 7, 11, 13, 17];
+    const MAKS_TARGET = 600;         // target tidak lebih besar dari ini
+    const JEDA_SOAL = 700;           // jeda sebelum soal berikutnya (ms)
+    const JEDA_SATU = 1000;          // batas waktu menekan "1" lalu angka lain (ms)
+
+    // ==== Status permainan ====
+    let target = 0;
+    let angka = 0;
+    let pembagi = [];
+    let soalKe = 0;
+    let skor = 0;
+    let nyawa = NYAWA_AWAL;
+    let jalan = false;
+    let terkunci = false;
+    let timerId = null;
+    let batasAkhir = 0;
+    let satuTertunda = false;
+    let satuTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    $('info').textContent = durasiTeks(BATAS_WAKTU) + ' · skor tertinggi disimpan di browser';
+    $('aturan').innerHTML =
+      'Waktu <b>' + durasiTeks(BATAS_WAKTU) + '</b>. ' +
+      'Kamu punya <b>' + NYAWA_AWAL + ' nyawa</b>; setiap kali memilih bilangan prima ' +
+      'yang bukan faktor, nyawa berkurang satu. ' +
+      'Setiap soal yang benar bernilai <b>1 poin</b>.';
+
+    // ==== Skor tertinggi (disimpan di browser) ====
+    const KUNCI_REKOR = 'faktorisasi-prima-skor-tertinggi';
+
+    function bacaRekor() {
+      try {
+        return Number(localStorage.getItem(KUNCI_REKOR)) || 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function simpanRekor(nilai) {
+      try {
+        localStorage.setItem(KUNCI_REKOR, nilai);
+      } catch (e) {
+        // localStorage tidak tersedia: abaikan saja
+      }
+    }
+
+    function tampilkanRekor() {
+      const rekor = bacaRekor();
+      const ada = rekor > 0;
+      $('rekor').textContent = ada ? 'Skor tertinggi: ' + rekor : '';
+      $('rekor').hidden = !ada;
+      $('btnReset').hidden = !ada;
+    }
+
+    function resetRekor() {
+      if (!confirm('Reset skor tertinggi?')) return;
+      try {
+        localStorage.removeItem(KUNCI_REKOR);
+      } catch (e) {
+        // localStorage tidak tersedia: abaikan saja
+      }
+      tampilkanRekor();
+    }
+
+    tampilkanRekor();
+
+    // ==== Pembuat soal ====
+    function durasiTeks(detik) {
+      const m = Math.floor(detik / 60);
+      const s = detik % 60;
+      if (m === 0) return s + ' detik';
+      if (s === 0) return m + ' menit';
+      return m + ' menit ' + s + ' detik';
+    }
+
+    function pilihPrima() {
+      return PRIMA[Math.floor(Math.random() * PRIMA.length)];
+    }
+
+    // Target = hasil kali 2 sampai 4 bilangan prima (boleh berulang).
+    function buatTarget() {
+      while (true) {
+        const jumlah = 2 + Math.floor(Math.random() * 3); // 2, 3, atau 4
+        let n = 1;
+        for (let i = 0; i < jumlah; i++) n *= pilihPrima();
+        if (n > MAKS_TARGET) continue;
+        if (n === target) continue; // jangan ulang target yang sama
+        return n;
+      }
+    }
+
+    // ==== Tampilan ====
+    function buatTombol() {
+      const daftar = [
+        { p: 2, kunci: '2' },
+        { p: 3, kunci: '3' },
+        { p: 5, kunci: '5' },
+        { p: 7, kunci: '7' },
+        { p: 11, kunci: '1 lalu 1' },
+        { p: 13, kunci: '1 lalu 3' },
+        { p: 17, kunci: '1 lalu 7' }
+      ];
+      let html = '';
+      for (const t of daftar) {
+        html += '<button onclick="bagi(' + t.p + ')">' +
+          '<span class="angka">' + t.p + '</span>' +
+          '<span class="kunci">' + t.kunci + '</span>' +
+          '</button>';
+      }
+      $('tombolPrima').innerHTML = html;
+    }
+
+    buatTombol();
+
+    function tampilkanAngka() {
+      $('hasil').textContent = angka;
+
+      // baris perkalian: faktor yang sudah dipilih, ditambah sisa pembagian
+      const bagian = pembagi.slice();
+      if (angka > 1) bagian.push(angka);
+      $('riwayat').textContent = bagian.join(' × ');
+    }
+
+    function tampilkanNyawa() {
+      let html = '';
+      for (let i = 0; i < NYAWA_AWAL; i++) {
+        html += '<span class="' + (i < nyawa ? 'hidup' : 'mati') + '">&#9829;</span>';
+      }
+      $('nyawa').innerHTML = html;
+    }
+
+    function tampilkanTimer(detik) {
+      const m = String(Math.floor(detik / 60)).padStart(2, '0');
+      const s = String(detik % 60).padStart(2, '0');
+      $('timer').textContent = m + ':' + s;
+      $('timer').classList.toggle('urgent', detik <= 10);
+    }
+
+    function pesan(teks, jenis) {
+      $('feedback').textContent = teks;
+      $('feedback').className = 'feedback' + (jenis ? ' ' + jenis : '');
+    }
+
+    function soalBaru() {
+      terkunci = false;
+      satuTertunda = false;
+      clearTimeout(satuTimer);
+      target = buatTarget();
+      angka = target;
+      pembagi = [];
+      soalKe++;
+
+      $('target').textContent = target;
+      $('soalKe').textContent = 'Soal ' + soalKe;
+      $('skor').textContent = 'Skor: ' + skor;
+      $('kartu').classList.remove('ok');
+      pesan('', '');
+      tampilkanAngka();
+    }
+
+    // ==== Aksi pemain ====
+    function bagi(p) {
+      if (!jalan || terkunci) return;
+
+      // p bukan faktor: nyawa berkurang, angka tidak berubah
+      if (angka % p !== 0) {
+        nyawa--;
+        tampilkanNyawa();
+        pesan(p + ' bukan faktor dari ' + angka + '.', 'no');
+
+        if (nyawa <= 0) {
+          terkunci = true;
+          setTimeout(() => selesai('nyawa'), 900);
+        }
+        return;
+      }
+
+      angka /= p;
+      pembagi.push(p);
+      tampilkanAngka();
+
+      if (angka === 1) {
+        skor++;
+        terkunci = true;
+        $('skor').textContent = 'Skor: ' + skor;
+        $('kartu').classList.add('ok');
+        pesan('Benar! +1 poin', 'ok');
+        setTimeout(() => {
+          if (jalan) soalBaru();
+        }, JEDA_SOAL);
+      } else {
+        pesan('', '');
+      }
+    }
+
+    // ==== Timer & alur permainan ====
+    function mulai() {
+      skor = 0;
+      soalKe = 0;
+      nyawa = NYAWA_AWAL;
+      jalan = true;
+      terkunci = false;
+      satuTertunda = false;
+      clearTimeout(satuTimer);
+
+      $('intro').hidden = true;
+      $('selesai').hidden = true;
+      $('main').hidden = false;
+      $('timer').classList.remove('urgent');
+
+      tampilkanNyawa();
+      soalBaru();
+      tampilkanTimer(BATAS_WAKTU);
+
+      batasAkhir = Date.now() + BATAS_WAKTU * 1000;
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        // dihitung dari jam asli supaya tetap akurat walau tab tidak aktif
+        const sisa = Math.max(0, Math.ceil((batasAkhir - Date.now()) / 1000));
+        tampilkanTimer(sisa);
+        if (sisa <= 0) selesai('waktu');
+      }, 250);
+    }
+
+    function berhenti() {
+      if ($('main').hidden) return;
+      if (confirm('Selesai bermain sekarang?')) selesai('berhenti');
+    }
+
+    function selesai(sebab) {
+      if ($('main').hidden) return; // jangan proses dua kali
+      clearInterval(timerId);
+      timerId = null;
+      jalan = false;
+      clearTimeout(satuTimer);
+
+      $('main').hidden = true;
+      $('selesai').hidden = false;
+
+      $('sebab').textContent =
+        sebab === 'waktu' ? 'Waktu habis' :
+        sebab === 'nyawa' ? 'Nyawa habis' :
+        'Permainan dihentikan';
+      $('nilai').textContent = 'Skor: ' + skor;
+
+      const rekorBaru = skor > bacaRekor();
+      if (rekorBaru) simpanRekor(skor);
+      tampilkanRekor();
+
+      $('ringkas').textContent =
+        soalKe + ' soal dikerjakan, ' + skor + ' benar.' +
+        (rekorBaru ? ' Rekor baru!' : ' Skor tertinggi: ' + bacaRekor() + '.');
+
+      $('btnMainLagi').focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function kembali() {
+      $('selesai').hidden = true;
+      $('main').hidden = true;
+      $('intro').hidden = false;
+      tampilkanRekor();
+      $('btnMulai').focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    }
+
+    // ==== Keyboard ====
+    document.addEventListener('keydown', (e) => {
+      if ($('main').hidden) return;
+      if (!/^[12357]$/.test(e.key)) return;
+      e.preventDefault();
+
+      const d = Number(e.key);
+
+      // kalau sebelumnya menekan "1", angka berikutnya membentuk 11/13/17
+      if (satuTertunda) {
+        satuTertunda = false;
+        clearTimeout(satuTimer);
+        if (d === 1) return bagi(11);
+        if (d === 3) return bagi(13);
+        if (d === 7) return bagi(17);
+        // angka lain: lanjut sebagai tombol biasa
+      }
+
+      if (d === 1) {
+        satuTertunda = true;
+        clearTimeout(satuTimer);
+        satuTimer = setTimeout(() => {
+          satuTertunda = false;
+          pesan('Tekan 1, 3, atau 7 untuk membagi dengan 11, 13, atau 17.', '');
+        }, JEDA_SATU);
+        return;
+      }
+
+      bagi(d);
+    });
+
+    // halaman depan: fokus ke "Mulai" supaya Enter langsung mulai
+    $('btnMulai').focus({ preventScroll: true });
+  </script>
+</body>
+</html>
