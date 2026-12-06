@@ -151,11 +151,6 @@
       font-size: 1.5rem;
       line-height: 1.1;
     }
-    .tombol .kunci {
-      font-size: 0.7rem;
-      font-weight: 400;
-      color: #777;
-    }
 
     .aksi {
       display: flex;
@@ -178,6 +173,23 @@
       color: #555;
       margin: 4px 0 20px;
     }
+    #selesai .daftar {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 6px 10px;
+      margin: 0 0 20px;
+    }
+    #selesai .daftar .baris {
+      justify-self: start;
+      max-width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      color: #222;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    #selesai .daftar .baris.ok { background: #e8f5f2; }
+    #selesai .daftar .baris.no { background: #fdf0ec; }
 
     @media (max-width: 520px) {
       .panel { padding: 16px; }
@@ -240,6 +252,7 @@
     <div class="sebab" id="sebab"></div>
     <div class="nilai" id="nilai"></div>
     <div class="ringkas" id="ringkas"></div>
+    <div class="daftar" id="daftarSoal"></div>
     <div class="aksi">
       <button id="btnMainLagi" onclick="mulai()">Main lagi</button>
       <button onclick="kembali()">Kembali</button>
@@ -259,6 +272,8 @@
     let target = 0;
     let angka = 0;
     let pembagi = [];
+    let daftarSoal = [];
+    let soalIni = null;
     let soalKe = 0;
     let skor = 0;
     let nyawa = NYAWA_AWAL;
@@ -344,20 +359,11 @@
 
     // ==== Tampilan ====
     function buatTombol() {
-      const daftar = [
-        { p: 2, kunci: '2' },
-        { p: 3, kunci: '3' },
-        { p: 5, kunci: '5' },
-        { p: 7, kunci: '7' },
-        { p: 11, kunci: '1 lalu 1' },
-        { p: 13, kunci: '1 lalu 3' },
-        { p: 17, kunci: '1 lalu 7' }
-      ];
+      const daftar = [2, 3, 5, 7, 11, 13, 17];
       let html = '';
-      for (const t of daftar) {
-        html += '<button onclick="bagi(' + t.p + ')">' +
-          '<span class="angka">' + t.p + '</span>' +
-          '<span class="kunci">' + t.kunci + '</span>' +
+      for (const p of daftar) {
+        html += '<button onclick="bagi(' + p + ')">' +
+          '<span class="angka">' + p + '</span>' +
           '</button>';
       }
       $('tombolPrima').innerHTML = html;
@@ -403,6 +409,9 @@
       pembagi = [];
       soalKe++;
 
+      soalIni = { target: target, faktor: pembagi, selesai: false };
+      daftarSoal.push(soalIni);
+
       $('target').textContent = target;
       $('soalKe').textContent = 'Soal ' + soalKe;
       $('skor').textContent = 'Skor: ' + skor;
@@ -435,6 +444,7 @@
       if (angka === 1) {
         skor++;
         terkunci = true;
+        soalIni.selesai = true;
         $('skor').textContent = 'Skor: ' + skor;
         $('kartu').classList.add('ok');
         pesan('Benar! +1 poin', 'ok');
@@ -451,6 +461,8 @@
       skor = 0;
       soalKe = 0;
       nyawa = NYAWA_AWAL;
+      daftarSoal = [];
+      soalIni = null;
       jalan = true;
       terkunci = false;
       satuTertunda = false;
@@ -504,8 +516,40 @@
         soalKe + ' soal dikerjakan, ' + skor + ' benar.' +
         (rekorBaru ? ' Rekor baru!' : ' Skor tertinggi: ' + bacaRekor() + '.');
 
+      tampilkanRingkasan();
+
       $('btnMainLagi').focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function tampilkanRingkasan() {
+      let html = '';
+      for (const s of daftarSoal) {
+        // hasil kali faktor yang sudah dipilih
+        let kali = 1;
+        for (const p of s.faktor) kali *= p;
+        const sisa = s.target / kali;
+
+        // sisa pembagian (angka terakhir) juga difaktorisasi menjadi prima
+        const bagian = s.faktor.concat(faktorisasiPrima(sisa)).sort((a, b) => a - b);
+        const teks = s.target + ' = ' + bagian.join(' × ');
+
+        html += '<div class="baris ' + (s.selesai ? 'ok' : 'no') + '">' +
+          teks + '</div>';
+      }
+      $('daftarSoal').innerHTML = html;
+    }
+
+    // Pecah n menjadi faktor prima memakai daftar PRIMA.
+    function faktorisasiPrima(n) {
+      const hasil = [];
+      for (const p of PRIMA) {
+        while (n % p === 0) {
+          hasil.push(p);
+          n /= p;
+        }
+      }
+      return hasil;
     }
 
     function kembali() {
