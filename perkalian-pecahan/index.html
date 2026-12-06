@@ -5,7 +5,7 @@
   <meta name="pubdate" content="2026-11-29">
   <meta name="last-modified" content="2026-11-29">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Latihan Perkalian Pecahan</title>
+  <title>Perkalian Pecahan</title>
   <link rel="stylesheet" href="/style.css">
   <style>
     body {
@@ -177,6 +177,29 @@
       color: #555;
       margin: 4px 0 20px;
     }
+    #selesai .daftar {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 6px 10px;
+      margin: 0 0 20px;
+    }
+    #selesai .daftar .baris {
+      justify-self: start;
+      max-width: 100%;
+      padding: 3px 0;
+      color: #222;
+      font-size: 1.15rem;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    #selesai .daftar .jawab {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 4px;
+    }
+    #selesai .daftar .jawab.ok { background: #d9efe9; }
+    #selesai .daftar .jawab.no { background: #fbe0d8; }
+    #selesai .daftar .jawab.skip { background: #e8e8e8; }
 
     @media (max-width: 520px) {
       .panel { padding: 16px; }
@@ -187,7 +210,7 @@
 <body>
   <p><a href="/">&larr; Back</a></p>
 
-  <h1>Latihan Perkalian Pecahan</h1>
+  <h1>Perkalian Pecahan</h1>
   <p class="hint" id="info"></p>
 
   <!-- Layar pembuka -->
@@ -229,6 +252,7 @@
     <div class="sebab" id="sebab"></div>
     <div class="nilai" id="nilai"></div>
     <div class="ringkas" id="ringkas"></div>
+    <div class="daftar" id="daftarSoal"></div>
     <div class="aksi">
       <button id="btnMainLagi" onclick="mulai()">Main lagi</button>
       <button onclick="kembali()">Kembali</button>
@@ -252,6 +276,8 @@
     let batasAkhir = 0;
     let timerId = null;
     let sudahJawab = false;
+    let records = [];
+    let currentRecord = null;
 
     const $ = (id) => document.getElementById(id);
 
@@ -393,6 +419,9 @@
       nomor++;
       sudahJawab = false;
 
+      currentRecord = { question: soal, answer: null };
+      records.push(currentRecord);
+
       $('progress').textContent = 'Soal ' + nomor;
       $('skor').textContent = 'Skor: ' + benar;
       $('soal').innerHTML = equationHtml(soal,
@@ -429,6 +458,8 @@
       benar = 0;
       salah = 0;
       nyawa = NYAWA_AWAL;
+      records = [];
+      currentRecord = null;
       sisa = BATAS_WAKTU;
       mulaiMs = Date.now();
       batasAkhir = mulaiMs + BATAS_WAKTU * 1000;
@@ -470,6 +501,7 @@
       const kunci = soal[soal.blank];
       const ok = Number(teks) === kunci;
 
+      currentRecord.answer = Number(teks);
       sudahJawab = true;
       inp.disabled = true;
       $('kartu').classList.add(ok ? 'ok' : 'no');
@@ -518,6 +550,21 @@
       if (confirm('Selesai bermain sekarang?')) selesai('berhenti');
     }
 
+    function showSummary() {
+      let html = '';
+      for (const record of records) {
+        const q = record.question;
+        const answer = q[q.blank];
+        const answered = record.answer !== null;
+        const correct = answered && record.answer === answer;
+        const status = !answered ? 'skip' : correct ? 'ok' : 'no';
+        const answerHtml = '<span class="jawab ' + status + '">' + answer + '</span>';
+        html += '<div class="baris">' +
+          equationHtml(q, answerHtml) + '</div>';
+      }
+      $('daftarSoal').innerHTML = html;
+    }
+
     function selesai(sebab) {
       if ($('kuis').hidden) return; // jangan proses dua kali
       clearInterval(timerId);
@@ -543,6 +590,8 @@
         benar + ' benar, ' + salah + ' salah, ' +
         'waktu ' + Math.floor(dipakai / 60) + ' menit ' + (dipakai % 60) + ' detik.' +
         (rekorBaru ? ' Rekor baru!' : '');
+
+      showSummary();
 
       // fokus ke "Main lagi" supaya Enter langsung mengulang
       $('btnMainLagi').focus({ preventScroll: true });
