@@ -43,29 +43,29 @@
         <option value="">Pilih perangkat audio...</option>
       </select>
       <button id="refreshDevices">Refresh</button>
+      <button id="toggleBtn" disabled>Mulai</button>
     </div>
 
+    <canvas id="spectrum"></canvas>
     <canvas id="spectrogram"></canvas>
 
     <div class="status" id="status">Pilih sumber audio dan klik Mulai</div>
-
-    <div class="controls">
-      <button id="startBtn">Mulai</button>
-      <button id="stopBtn" disabled>Berhenti</button>
-    </div>
   </div>
 
   <script>
     const canvas = document.getElementById('spectrogram');
     const ctx = canvas.getContext('2d');
+    const spectrumCanvas = document.getElementById('spectrum');
+    const spectrumCtx = spectrumCanvas.getContext('2d');
     const statusDiv = document.getElementById('status');
-    const startBtn = document.getElementById('startBtn');
-    const stopBtn = document.getElementById('stopBtn');
+    const toggleBtn = document.getElementById('toggleBtn');
     const deviceSelect = document.getElementById('deviceSelect');
     const refreshBtn = document.getElementById('refreshDevices');
 
     canvas.width = 700;
-    canvas.height = 400;
+    canvas.height = 250;
+    spectrumCanvas.width = 700;
+    spectrumCanvas.height = 120;
 
     let audioContext;
     let analyser;
@@ -73,6 +73,15 @@
     let animationId;
     let dataArray;
     let bufferLength;
+    let isCapturing = false;
+
+    // Perbarui tombol sesuai state
+    function updateToggleBtn() {
+      toggleBtn.textContent = isCapturing ? 'Berhenti' : 'Mulai';
+      toggleBtn.disabled = !deviceSelect.value;
+      deviceSelect.disabled = isCapturing;
+      refreshBtn.disabled = isCapturing;
+    }
 
     // Array untuk menyimpan data spektrogram
     let spectrogramData = [];
@@ -115,6 +124,7 @@
             deviceSelect.selectedIndex = 1; // Pilih perangkat pertama
           }
         }
+        updateToggleBtn();
       } catch (err) {
         statusDiv.textContent = 'Error mendapatkan perangkat: ' + err.message;
         console.error('Error:', err);
@@ -123,6 +133,8 @@
 
     // Mulai capture audio dari perangkat yang dipilih
     async function startCapture() {
+      if (isCapturing) return;
+
       const deviceId = deviceSelect.value;
 
       if (!deviceId) {
@@ -162,9 +174,8 @@
 
         const selectedDevice = deviceSelect.options[deviceSelect.selectedIndex].text;
         statusDiv.textContent = `Aktif - Sumber: ${selectedDevice}`;
-        startBtn.disabled = true;
-        stopBtn.disabled = false;
-        deviceSelect.disabled = true;
+        isCapturing = true;
+        updateToggleBtn();
 
         // Reset data jika diperlukan
         if (spectrogramData.length === 0) {
@@ -195,14 +206,29 @@
       }
 
       statusDiv.textContent = 'Dihentikan';
-      startBtn.disabled = false;
-      stopBtn.disabled = true;
-      deviceSelect.disabled = false;
+      isCapturing = false;
+      updateToggleBtn();
 
       // Reset spectrogram data
       resetSpectrogramData();
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      spectrumCtx.fillStyle = '#000';
+      spectrumCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
+    }
+
+    // Gambar grafik spektrum frekuensi (sumbu x sama dengan spektrogram)
+    function drawSpectrum() {
+      spectrumCtx.fillStyle = '#000';
+      spectrumCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
+
+      spectrumCtx.fillStyle = '#0f0';
+
+      for (let x = 0; x < spectrumCanvas.width; x++) {
+        const value = x < dataArray.length ? dataArray[x] / 255 : 0;
+        const barHeight = value * spectrumCanvas.height;
+        spectrumCtx.fillRect(x, spectrumCanvas.height - barHeight, 1, barHeight);
+      }
     }
 
     function drawSpectrogram() {
@@ -211,6 +237,8 @@
       // Dapatkan data frekuensi
       analyser.getByteFrequencyData(dataArray);
 
+      drawSpectrum();
+
       const newData = new Array(canvas.width);
       for (let x = 0; x < canvas.width; x++) {
         if (x < dataArray.length) {
@@ -218,9 +246,9 @@
         }
       }
 
-      // Geser semua baris ke atas dan tambahkan data baru di bawah
-      spectrogramData.shift();
-      spectrogramData.push(newData);
+      // Geser semua baris ke bawah dan tambahkan data baru di atas
+      spectrogramData.unshift(newData);
+      spectrogramData.pop();
 
       // Gambar ulang spektrogram
       const imageData = ctx.createImageData(canvas.width, canvas.height);
@@ -253,8 +281,13 @@
     }
 
     // Event Listeners
-    startBtn.addEventListener('click', startCapture);
-    stopBtn.addEventListener('click', stopCapture);
+    toggleBtn.addEventListener('click', () => {
+      if (isCapturing) {
+        stopCapture();
+      } else {
+        startCapture();
+      }
+    });
     refreshBtn.addEventListener('click', getAudioDevices);
 
     // Load devices saat halaman dimuat
@@ -271,6 +304,7 @@
           }
         }, 500);
       }
+      updateToggleBtn();
     });
   </script>
 </body>
